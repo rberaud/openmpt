@@ -251,6 +251,14 @@ public:
 	std::vector<std::string> get_pattern_names() const;
 	std::vector<std::string> get_instrument_names() const;
 	std::vector<std::string> get_sample_names() const;
+	// NEXO extension (branch nexo/sample-pcm-api): read a sample's raw PCM.
+	// `index` is 1-based, as everywhere else in the sample API.
+	// Output is interleaved float, normalized to [-1,1], `frames` * `channels`
+	// elements. Pass out=nullptr to query `frames`/`channels` without reading.
+	// Returns false on a bad index, an empty sample slot, or out_size too small.
+	bool read_sample_pcm_float( std::int32_t index, float * out, std::size_t out_size, std::int32_t * frames, std::int32_t * channels ) const;
+	// Playback rate of middle-C for `index`, in Hz; 0 on a bad index.
+	std::int32_t get_sample_rate_at_c5( std::int32_t index ) const;
 	std::int32_t get_order_pattern( std::int32_t o ) const;
 	bool is_order_skip_entry( std::int32_t order ) const;
 	static bool is_pattern_skip_item( std::int32_t pattern );

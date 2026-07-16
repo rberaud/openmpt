@@ -1263,6 +1263,33 @@ const char * openmpt_module_get_sample_name( openmpt_module * mod, int32_t index
 	return NULL;
 }
 
+int openmpt_module_read_sample_pcm_float( openmpt_module * mod, int32_t index, float * out, int32_t out_size, int32_t * frames, int32_t * channels ) {
+	try {
+		openmpt::interface::check_soundfile( mod );
+		const std::size_t capacity = ( out && out_size > 0 ) ? static_cast<std::size_t>( out_size ) : 0;
+		return mod->impl->read_sample_pcm_float( index, out, capacity, frames, channels ) ? 1 : 0;
+	} catch ( ... ) {
+		openmpt::report_exception( __func__, mod );
+	}
+	if ( frames ) {
+		*frames = 0;
+	}
+	if ( channels ) {
+		*channels = 0;
+	}
+	return 0;
+}
+
+int32_t openmpt_module_get_sample_c5speed( openmpt_module * mod, int32_t index ) {
+	try {
+		openmpt::interface::check_soundfile( mod );
+		return mod->impl->get_sample_rate_at_c5( index );
+	} catch ( ... ) {
+		openmpt::report_exception( __func__, mod );
+	}
+	return 0;
+}
+
 int32_t openmpt_module_get_order_pattern( openmpt_module * mod, int32_t order ) {
 	try {
 		openmpt::interface::check_soundfile( mod );

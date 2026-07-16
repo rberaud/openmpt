@@ -1497,6 +1497,64 @@ std::vector<std::string> module_impl::get_sample_names() const {
 	return retval;
 }
 
+bool module_impl::read_sample_pcm_float( std::int32_t index, float * out, std::size_t out_size, std::int32_t * frames, std::int32_t * channels ) const {
+	if ( frames ) {
+		*frames = 0;
+	}
+	if ( channels ) {
+		*channels = 0;
+	}
+	// Range-check before GetSample(): it asserts on an out-of-range index.
+	if ( index < 1 || index > static_cast<std::int32_t>( m_sndFile->GetNumSamples() ) ) {
+		return false;
+	}
+	const OpenMPT::ModSample & sample = m_sndFile->GetSample( static_cast<OpenMPT::SAMPLEINDEX>( index ) );
+	const bool has_data = sample.HasSampleData();
+	const std::int32_t sample_channels = static_cast<std::int32_t>( sample.GetNumChannels() );
+	const std::int32_t sample_frames = has_data ? mpt::saturate_cast<std::int32_t>( sample.nLength ) : 0;
+	if ( frames ) {
+		*frames = sample_frames;
+	}
+	if ( channels ) {
+		*channels = sample_channels;
+	}
+	if ( !out ) {
+		// Query-only pass: caller just wants the geometry.
+		return has_data;
+	}
+	if ( !has_data || sample_frames <= 0 ) {
+		return false;
+	}
+	const std::size_t needed = static_cast<std::size_t>( sample_frames ) * static_cast<std::size_t>( sample_channels );
+	if ( out_size < needed ) {
+		return false;
+	}
+	// Sample data is stored interleaved: nLength frames of GetNumChannels()
+	// elementary samples each (see ModSample::GetSampleSizeInBytes()).
+	if ( sample.GetElementarySampleSize() == 2 ) {
+		const auto * src = sample.sample16();
+		for ( std::size_t i = 0; i < needed; ++i ) {
+			out[i] = static_cast<float>( src[i] ) * ( 1.0f / 32768.0f );
+		}
+	} else {
+		const auto * src = sample.sample8();
+		for ( std::size_t i = 0; i < needed; ++i ) {
+			out[i] = static_cast<float>( src[i] ) * ( 1.0f / 128.0f );
+		}
+	}
+	return true;
+}
+
+std::int32_t module_impl::get_sample_rate_at_c5( std::int32_t index ) const {
+	if ( index < 1 || index > static_cast<std::int32_t>( m_sndFile->GetNumSamples() ) ) {
+		return 0;
+	}
+	const OpenMPT::ModSample & sample = m_sndFile->GetSample( static_cast<OpenMPT::SAMPLEINDEX>( index ) );
+	// Type-aware: for formats using finetune/transpose (MOD/XM) the rate is
+	// derived, not simply nC5Speed.
+	return mpt::saturate_cast<std::int32_t>( sample.GetSampleRate( m_sndFile->GetType() ) );
+}
+
 std::int32_t module_impl::get_order_pattern( std::int32_t o ) const {
 	if ( o < 0 || o >= m_sndFile->Order().GetLengthTailTrimmed() ) {
 		return -1;

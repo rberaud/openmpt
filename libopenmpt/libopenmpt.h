@@ -1363,6 +1363,45 @@ LIBOPENMPT_API const char * openmpt_module_get_instrument_name( openmpt_module *
  */
 LIBOPENMPT_API const char * openmpt_module_get_sample_name( openmpt_module * mod, int32_t index );
 
+/*! \brief Read a sample's raw PCM data
+ *
+ * NEXO extension (branch nexo/sample-pcm-api) — not part of upstream libopenmpt.
+ *
+ * Reads the PCM waveform stored in the module for a given sample slot, as
+ * interleaved float normalized to [-1,1]. This is the sample as authored, not
+ * as rendered: no envelopes, effects or mixing are applied.
+ *
+ * Call twice: first with \p out set to NULL to learn \p frames and
+ * \p channels, then with a buffer of at least frames*channels floats.
+ *
+ * \param mod The module handle to work on.
+ * \param index The sample to read, 1-based.
+ * \param out Destination buffer for frames*channels interleaved floats, or NULL to query only.
+ * \param out_size Capacity of \p out, counted in floats (not bytes). Ignored when \p out is NULL.
+ * \param frames Receives the sample length in frames, or NULL. Set to 0 on failure.
+ * \param channels Receives the channel count (1 or 2), or NULL. Set to 0 on failure.
+ * \return 1 on success, 0 on a bad index, an empty sample slot, or \p out_size too small.
+ * \sa openmpt_module_get_num_samples
+ * \sa openmpt_module_get_sample_c5speed
+ */
+LIBOPENMPT_API int openmpt_module_read_sample_pcm_float( openmpt_module * mod, int32_t index, float * out, int32_t out_size, int32_t * frames, int32_t * channels );
+
+/*! \brief Get the playback rate of middle-C for a sample
+ *
+ * NEXO extension (branch nexo/sample-pcm-api) — not part of upstream libopenmpt.
+ *
+ * Returns the frequency, in Hz, at which the sample plays back at middle-C.
+ * For formats that use finetune/transpose rather than storing a rate (MOD, XM)
+ * the value is derived from those, so it is meaningful for every format — it is
+ * not a raw read of the IT/S3M/MPTM nC5Speed field.
+ *
+ * \param mod The module handle to work on.
+ * \param index The sample to query, 1-based.
+ * \return The rate in Hz, or 0 on a bad index.
+ * \sa openmpt_module_read_sample_pcm_float
+ */
+LIBOPENMPT_API int32_t openmpt_module_get_sample_c5speed( openmpt_module * mod, int32_t index );
+
 /*! \brief Get pattern at order position
  *
  * \param mod The module handle to work on.
